@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs — SecureAuth{% endblock %}
+{% block breadcrumb %}Admin / Audit Logs{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header" style="justify-content:space-between">
+    <h2><i class="fa fa-scroll" style="margin-right:8px;"></i>SECURITY AUDIT LOG</h2>
+    <span class="badge badge-cyan">{{ logs|length }} EVENTS</span>
+  </div>
+  <div class="card-body">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>ACTION</th><th>USER ID</th><th>IP ADDRESS</th><th>TIMESTAMP</th><th>DETAILS</th></tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td style="font-family:var(--font-mono);color:var(--text3)">{{ log.id }}</td>
+            <td>
+              <span class="badge
+                {% if 'FAIL' in log.action or 'DELETE' in log.action %}badge-red
+                {% elif 'SUCCESS' in log.action or 'ENABLED' in log.action or 'REGISTER' in log.action %}badge-green
+                {% elif 'LOGOUT' in log.action or 'DISABLED' in log.action %}badge-orange
+                {% elif 'ADMIN' in log.action %}badge-purple
+                {% else %}badge-cyan{% endif %}">
+                {{ log.action }}
+              </span>
+            </td>
+            <td style="font-family:var(--font-mono)">{{ log.user_id or '—' }}</td>
+            <td style="font-family:var(--font-mono);font-size:12px">{{ log.ip_address }}</td>
+            <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td style="font-size:13px;color:var(--text3)">{{ log.details or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center;color:var(--text3);padding:40px">No audit events recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

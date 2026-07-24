@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Security Test — SecureAuth{% endblock %}
+{% block breadcrumb %}Security Test Panel{% endblock %}
+{% block content %}
+
+<!-- Score header -->
+<div class="welcome-banner" style="margin-bottom:28px;">
+  <div>
+    <div class="welcome-title">SECURITY POSTURE SCORE</div>
+    <div class="welcome-sub">Automated security configuration audit — {{ score }}/{{ total }} checks passed</div>
+    <div style="margin-top:16px;display:flex;align-items:center;gap:12px;">
+      <div style="flex:1;max-width:300px;height:10px;background:var(--bg3);border-radius:5px;overflow:hidden;">
+        <div style="height:100%;width:{{ percent }}%;background:{% if percent>=80 %}var(--green){% elif percent>=60 %}var(--orange){% else %}var(--red){% endif %};border-radius:5px;transition:width 1s ease;"></div>
+      </div>
+      <span style="font-family:var(--font-head);font-size:22px;color:{% if percent>=80 %}var(--green){% elif percent>=60 %}var(--orange){% else %}var(--red){% endif %};">{{ percent }}%</span>
+      <span class="badge {% if percent>=80 %}badge-green{% elif percent>=60 %}badge-orange{% else %}badge-red{% endif %}">
+        {% if percent>=80 %}SECURE{% elif percent>=60 %}MODERATE{% else %}AT RISK{% endif %}
+      </span>
+    </div>
+  </div>
+  <div class="welcome-icon" style="font-size:56px;">
+    {% if percent >= 80 %}<i class="fa fa-shield-halved" style="color:var(--green);opacity:0.3;"></i>
+    {% elif percent >= 60 %}<i class="fa fa-shield-halved" style="color:var(--orange);opacity:0.3;"></i>
+    {% else %}<i class="fa fa-shield-xmark" style="color:var(--red);opacity:0.3;"></i>{% endif %}
+  </div>
+</div>
+
+<!-- Legend -->
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+  <span><span class="badge badge-green">PASS</span> Check passed</span>
+  <span><span class="badge badge-orange">WARN</span> Needs attention in production</span>
+  <span><span class="badge badge-red">FAIL</span> Security issue found</span>
+</div>
+
+<!-- Checks by category -->
+{% for cat in categories %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h2><i class="fa fa-{% if cat=='Auth' %}lock{% elif cat=='Headers' %}heading{% elif cat=='Config' %}gear{% elif cat=='Network' %}network-wired{% else %}circle-info{% endif %}" style="margin-right:8px;"></i>{{ cat.upper() }}</h2>
+  </div>
+  <div class="card-body" style="padding:0;">
+    {% for c in checks if c.category == cat %}
+    <div class="security-check-row" style="
+      display:flex;align-items:center;gap:16px;
+      padding:14px 24px;
+      border-bottom:1px solid var(--border);
+      {% if not loop.last %}{% endif %}
+      transition:background 0.2s;
+    ">
+      <!-- Status icon -->
+      <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;
+        display:flex;align-items:center;justify-content:center;
+        {% if c.status=='pass' %}background:rgba(0,255,136,0.1);{% elif c.status=='warn' %}background:rgba(255,136,0,0.1);{% else %}background:rgba(255,59,92,0.1);{% endif %}">
+        <i class="fa fa-{% if c.status=='pass' %}check{% elif c.status=='warn' %}exclamation{% else %}xmark{% endif %}"
+           style="color:{% if c.status=='pass' %}var(--green){% elif c.status=='warn' %}var(--orange){% else %}var(--red){% endif %};font-size:13px;"></i>
+      </div>
+      <!-- Name -->
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;">{{ c.name }}</div>
+        <div style="font-size:13px;color:var(--text3);">{{ c.detail }}</div>
+      </div>
+      <!-- Badge -->
+      <span class="badge {% if c.status=='pass' %}badge-green{% elif c.status=='warn' %}badge-orange{% else %}badge-red{% endif %}">
+        {{ c.status.upper() }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+<!-- Recommendations -->
+{% set fails = checks|selectattr('status','ne','pass')|list %}
+{% if fails %}
+<div class="card" style="border-color:rgba(255,136,0,0.3);">
+  <div class="card-header" style="border-bottom-color:rgba(255,136,0,0.2);">
+    <h2 style="color:var(--orange);"><i class="fa fa-lightbulb" style="margin-right:8px;"></i>RECOMMENDATIONS</h2>
+  </div>
+  <div class="card-body">
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;">
+      {% for c in fails %}
+      <li style="display:flex;gap:12px;padding:12px;background:rgba(255,136,0,0.04);border:1px solid rgba(255,136,0,0.15);border-radius:8px;">
+        <i class="fa fa-arrow-right" style="color:var(--orange);margin-top:2px;flex-shrink:0;"></i>
+        <div>
+          <div style="font-weight:600;font-size:14px;color:var(--text);">{{ c.name }}</div>
+          <div style="font-size:13px;color:var(--text2);">{{ c.detail }}</div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-success">
+  <i class="fa fa-shield-halved"></i>
+  All security checks passed! Your system is well-configured.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SecureAuth{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block head %}
+{% if current_user.role == 'admin' %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endif %}
+{% endblock %}
+{% block content %}
+
+<div class="welcome-banner">
+  <div>
+    <div class="welcome-title">
+      Welcome back, {{ current_user.username }}
+      <span class="badge {% if current_user.role=='admin' %}badge-purple{% else %}badge-cyan{% endif %}" style="font-size:12px;margin-left:8px;">{{ current_user.role.upper() }}</span>
+    </div>
+    <div class="welcome-sub">Session timeout: {{ stats.session_timeout }} min inactivity</div>
+    <div class="welcome-time">Last login: {{ current_user.last_login.strftime('%Y-%m-%d %H:%M UTC') if current_user.last_login else 'First session' }}</div>
+  </div>
+  <div class="welcome-icon"><i class="fa-solid fa-shield-halved"></i></div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div class="stats-grid">
+  <div class="stat-card animate-delay-1">
+    <div class="stat-icon cyan"><i class="fa fa-users"></i></div>
+    <div><div class="stat-val" data-count="{{ stats.total_users }}">0</div><div class="stat-label">Total Users</div></div>
+  </div>
+  <div class="stat-card animate-delay-2">
+    <div class="stat-icon green"><i class="fa fa-circle-check"></i></div>
+    <div><div class="stat-val" data-count="{{ stats.logins_today }}">0</div><div class="stat-label">Logins Today</div></div>
+  </div>
+  <div class="stat-card animate-delay-3">
+    <div class="stat-icon red"><i class="fa fa-circle-xmark"></i></div>
+    <div><div class="stat-val" data-count="{{ stats.fails_today }}">0</div><div class="stat-label">Failed Attempts Today</div></div>
+  </div>
+  <div class="stat-card animate-delay-4">
+    <div class="stat-icon {% if stats.critical_threats > 0 %}red{% else %}green{% endif %}">
+      <i class="fa fa-triangle-exclamation"></i>
+    </div>
+    <div><div class="stat-val" data-count="{{ stats.threat_count }}">0</div><div class="stat-label">Active Threats</div></div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:28px;">
+  <!-- Login activity chart -->
+  <div class="card animate-delay-1">
+    <div class="card-header"><h2><i class="fa fa-chart-line" style="margin-right:8px;"></i>LOGIN ACTIVITY (7 DAYS)</h2></div>
+    <div class="card-body"><canvas id="loginChart" style="max-height:220px;"></canvas></div>
+  </div>
+  <!-- Quick actions -->
+  <div class="card animate-delay-2">
+    <div class="card-header"><h2><i class="fa fa-bolt" style="margin-right:8px;"></i>QUICK ACTIONS</h2></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+      <a href="{{ url_for('admin_users') }}"   class="btn btn-primary"><i class="fa fa-users-gear"></i> Manage Users</a>
+      <a href="{{ url_for('threats') }}"        class="btn btn-danger"><i class="fa fa-triangle-exclamation"></i> Threat Monitor {% if stats.threat_count > 0 %}<span class="badge badge-red" style="margin-left:4px;">{{ stats.threat_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('analytics') }}"      class="btn btn-purple"><i class="fa fa-chart-line"></i> Login Analytics</a>
+      <a href="{{ url_for('login_history_page') }}" class="btn" style="background:rgba(0,220,255,0.08);color:var(--cyan);border:1px solid var(--border2)"><i class="fa fa-clock-rotate-left"></i> Login History</a>
+      <a href="{{ url_for('security_test') }}"  class="btn" style="background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.2)"><i class="fa fa-flask"></i> Security Test</a>
+    </div>
+  </div>
+</div>
+
+<!-- Recent logs -->
+<div class="card animate-delay-3">
+  <div class="card-header" style="justify-content:space-between">
+    <h2><i class="fa fa-scroll" style="margin-right:8px;"></i>RECENT AUDIT EVENTS</h2>
+    <a href="{{ url_for('admin_logs') }}" class="btn btn-sm" style="background:rgba(0,220,255,0.08);color:var(--cyan);border:1px solid var(--border2)">View All</a>
+  </div>
+  <div class="card-body">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>EVENT</th><th>USER</th><th>IP</th><th>TIME</th></tr></thead>
+        <tbody>
+          {% for log in stats.recent_logs %}
+          <tr>
+            <td><span class="badge {% if 'FAIL' in log.action or 'DELETE' in log.action %}badge-red{% elif 'SUCCESS' in log.action or 'ENABLED' in log.action %}badge-green{% elif 'TIMEOUT' in log.action or 'LOGOUT' in log.action %}badge-orange{% else %}badge-cyan{% endif %}">{{ log.action }}</span></td>
+            <td style="font-family:var(--font-mono)">{{ log.user_id or '—' }}</td>
+            <td style="font-family:var(--font-mono);font-size:12px">{{ log.ip_address }}</td>
+            <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">{{ log.timestamp.strftime('%m/%d %H:%M:%S') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--text3);padding:32px">No events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- User Dashboard -->
+<div class="stats-grid">
+  <div class="stat-card animate-delay-1">
+    <div class="stat-icon cyan"><i class="fa fa-calendar-check"></i></div>
+    <div><div class="stat-val" data-count="{{ stats.my_logins|length }}">0</div><div class="stat-label">Recent Sessions</div></div>
+  </div>
+  <div class="stat-card animate-delay-2">
+    <div class="stat-icon {% if current_user.totp_enabled %}green{% else %}orange{% endif %}"><i class="fa fa-key"></i></div>
+    <div><div class="stat-val">{{ 'ON' if current_user.totp_enabled else 'OFF' }}</div><div class="stat-label">2FA Status</div></div>
+  </div>
+  <div class="stat-card animate-delay-3">
+    <div class="stat-icon {% if stats.my_threats > 0 %}red{% else %}green{% endif %}"><i class="fa fa-shield-halved"></i></div>
+    <div><div class="stat-val" data-count="{{ stats.my_threats }}">0</div><div class="stat-label">Security Alerts</div></div>
+  </div>
+</div>
+
+<div class="card animate-delay-1">
+  <div class="card-header"><h2><i class="fa fa-bolt" style="margin-right:8px;"></i>QUICK LINKS</h2></div>
+  <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+    <a href="{{ url_for('profile') }}" class="btn btn-primary"><i class="fa fa-user-shield"></i> Profile & 2FA</a>
+    <a href="{{ url_for('admin_users') }}" class="btn" style="background:rgba(0,220,255,0.08);color:var(--cyan);border:1px solid var(--border2)"><i class="fa fa-users"></i> View Users</a>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.role == 'admin' %}
+<script>
+const labels  = {{ stats.chart_labels|safe }};
+const success = {{ stats.chart_success|safe }};
+const fail    = {{ stats.chart_fail|safe }};
+new Chart(document.getElementById('loginChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label:'Successful', data:success, borderColor:'rgba(0,255,136,0.8)', backgroundColor:'rgba(0,255,136,0.08)', tension:0.4, fill:true, pointBackgroundColor:'rgba(0,255,136,0.8)', pointRadius:4 },
+      { label:'Failed',     data:fail,    borderColor:'rgba(255,59,92,0.8)',  backgroundColor:'rgba(255,59,92,0.05)',  tension:0.4, fill:true, pointBackgroundColor:'rgba(255,59,92,0.8)',  pointRadius:4 }
+    ]
+  },
+  options: {
+    plugins: { legend:{ labels:{ color:'#7aa3be', font:{family:"'Rajdhani',sans-serif",size:12} } } },
+    scales: {
+      x: { ticks:{color:'#4a7090',font:{size:11}}, grid:{color:'rgba(0,220,255,0.05)'} },
+      y: { ticks:{color:'#4a7090',font:{size:11}}, grid:{color:'rgba(0,220,255,0.05)'}, beginAtZero:true }
+    },
+    animation:{ duration:1200 }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

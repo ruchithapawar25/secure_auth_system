@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Register — SecureAuth{% endblock %}
+{% block auth_content %}
+<div class="landscape-wrap">
+  <!-- LEFT PANEL: Branding -->
+  <div class="landscape-panel">
+    <div class="landscape-brand">
+      <div class="landscape-logo">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="landscape-brand-name"><span style="color:var(--cyan)">SECURE</span><span style="color:var(--purple)">AUTH</span></div>
+      <div class="landscape-brand-sub">Enterprise-Grade Security Platform</div>
+      <div class="landscape-features">
+    </div>
+    <div class="landscape-badge">
+      <i class="fa fa-lock"></i>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Form -->
+  <div class="landscape-form-side">
+    <div class="landscape-form-header">
+      <div class="auth-logo" style="width:48px;height:48px;font-size:22px;margin:0 auto 12px;"><i class="fa-solid fa-user-plus"></i></div>
+      <div class="auth-title" style="font-size:18px;">CREATE ACCOUNT</div>
+      <div class="auth-subtitle">Join the secure authentication system</div>
+    </div>
+
+    <form method="POST" action="{{ url_for('register') }}" novalidate style="padding:20px 32px 28px;">
+      {{ form.hidden_tag() }}
+
+      <!-- Row 1: Username + Email -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">USERNAME</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-user input-icon"></i>
+            {{ form.username(class="form-control", placeholder="your_username", autocomplete="username") }}
+          </div>
+          {% for e in form.username.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">EMAIL ADDRESS</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-envelope input-icon"></i>
+            {{ form.email(class="form-control", placeholder="your@email.com", autocomplete="email") }}
+          </div>
+          {% for e in form.email.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Row 2: Phone + DOB -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">PHONE NUMBER</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-phone input-icon"></i>
+            {{ form.phone(class="form-control", placeholder="+91 234 567 8900", autocomplete="tel") }}
+          </div>
+          {% for e in form.phone.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">DATE OF BIRTH</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-calendar input-icon"></i>
+            {{ form.dob(class="form-control", style="color-scheme:dark;") }}
+          </div>
+          {% for e in form.dob.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Row 3: Password + Confirm -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">PASSWORD</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            {{ form.password(class="form-control", id="password", placeholder="password", autocomplete="new-password") }}
+            <button type="button" class="eye-toggle"><i class="fa fa-eye"></i></button>
+          </div>
+          <div class="password-strength">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <span class="strength-text" id="strengthText"></span>
+          </div>
+          {% for e in form.password.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">CONFIRM PASSWORD</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            {{ form.password2(class="form-control", placeholder="Repeat password", autocomplete="new-password") }}
+            <button type="button" class="eye-toggle"><i class="fa fa-eye"></i></button>
+          </div>
+          {% for e in form.password2.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Password Requirements -->
+      <div style="background:rgba(0,220,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:18px;">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-bottom:6px;letter-spacing:1px;">PASSWORD REQUIREMENTS</div>
+        <ul style="list-style:none;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin:0;padding:0;">
+        </ul>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="fa fa-user-plus"></i> CREATE ACCOUNT
+      </button>
+
+      <div class="auth-footer" style="margin-top:16px;">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

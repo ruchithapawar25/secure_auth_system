@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Threat Monitor — SecureAuth{% endblock %}
+{% block breadcrumb %}Threat Monitor{% endblock %}
+{% block content %}
+
+<!-- Severity counters -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card animate-delay-1">
+    <div class="stat-icon red"><i class="fa fa-skull-crossbones"></i></div>
+    <div><div class="stat-val" data-count="{{ counts.critical }}">0</div><div class="stat-label">Critical</div></div>
+  </div>
+  <div class="stat-card animate-delay-2">
+    <div class="stat-icon orange"><i class="fa fa-fire"></i></div>
+    <div><div class="stat-val" data-count="{{ counts.high }}">0</div><div class="stat-label">High</div></div>
+  </div>
+  <div class="stat-card animate-delay-3">
+    <div class="stat-icon yellow" style="--yellow:var(--yellow)"><i class="fa fa-triangle-exclamation" style="color:var(--yellow)"></i></div>
+    <div><div class="stat-val" data-count="{{ counts.medium }}">0</div><div class="stat-label">Medium</div></div>
+  </div>
+  <div class="stat-card animate-delay-4">
+    <div class="stat-icon cyan"><i class="fa fa-circle-info"></i></div>
+    <div><div class="stat-val" data-count="{{ counts.low }}">0</div><div class="stat-label">Low</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <h2><i class="fa fa-radar" style="margin-right:8px;"></i>THREAT EVENTS</h2>
+    {% if current_user.role == 'admin' %}
+    <form method="POST" action="{{ url_for('resolve_all_threats') }}" style="margin:0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-sm btn-purple" onclick="return confirm('Mark all threats as resolved?')">
+        <i class="fa fa-check-double"></i> Resolve All
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>SEVERITY</th><th>TYPE</th><th>IP</th><th>USER</th><th>DESCRIPTION</th><th>TIME</th><th>STATUS</th>
+          {% if current_user.role == 'admin' %}<th>ACTION</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for e in events %}
+          <tr style="{% if not e.resolved and e.severity == 'critical' %}background:rgba(255,59,92,0.04);{% endif %}">
+            <td>
+              <span class="badge
+                {% if e.severity=='critical' %}badge-red
+                {% elif e.severity=='high' %}badge-orange
+                {% elif e.severity=='medium' %}badge-purple
+                {% else %}badge-cyan{% endif %}">
+                <i class="fa fa-{% if e.severity=='critical' %}skull-crossbones{% elif e.severity=='high' %}fire{% elif e.severity=='medium' %}triangle-exclamation{% else %}circle-info{% endif %}"></i>
+                {{ e.severity.upper() }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-cyan" style="font-size:9px;">
+                {{ e.threat_type.replace('_',' ') }}
+              </span>
+            </td>
+            <td><code style="font-family:var(--font-mono);font-size:11px;background:rgba(0,220,255,0.06);padding:2px 8px;border-radius:4px;color:var(--cyan);">{{ e.ip_address }}</code></td>
+            <td style="font-size:13px;">
+              {% if e.user %}{{ e.user.username }}{% else %}<span style="color:var(--text3)">—</span>{% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text2);max-width:300px;">{{ e.description }}</td>
+            <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3);white-space:nowrap;">{{ e.timestamp.strftime('%m/%d %H:%M:%S') }}</td>
+            <td>
+              <span class="badge {% if e.resolved %}badge-green{% else %}badge-red{% endif %}">
+                {{ 'RESOLVED' if e.resolved else 'ACTIVE' }}
+              </span>
+            </td>
+            {% if current_user.role == 'admin' %}
+            <td>
+              {% if not e.resolved %}
+              <form method="POST" action="{{ url_for('resolve_threat', tid=e.id) }}" style="margin:0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-sm btn-purple"><i class="fa fa-check"></i></button>
+              </form>
+              {% else %}<span style="color:var(--text3);font-size:12px;">—</span>{% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% else %}
+          <tr><td colspan="8" style="text-align:center;color:var(--text3);padding:48px;">
+            <i class="fa fa-shield-halved" style="font-size:36px;opacity:0.2;display:block;margin-bottom:12px;"></i>
+            No threat events detected. System is clean.
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Threat type legend -->
+<div class="card" style="margin-top:24px;">
+  <div class="card-header"><h2><i class="fa fa-book" style="margin-right:8px;"></i>THREAT TYPE REFERENCE</h2></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+      {% for ttype, desc, sev in [
+        ('BRUTE_FORCE','5+ failed logins from same IP in 10 min','critical'),
+        ('RAPID_ATTEMPTS','4+ login attempts in 60 seconds from same IP','high'),
+        ('NEW_DEVICE','Login from unrecognized device/browser','medium'),
+        ('SUSPICIOUS_UA','Automated tool or script detected','medium'),
+        ('CONCURRENT_IPS','User logged in from multiple IPs simultaneously','high'),
+      ] %}
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="badge badge-{% if sev=='critical' %}red{% elif sev=='high' %}orange{% else %}purple{% endif %}" style="font-size:9px;">{{ sev.upper() }}</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">{{ ttype }}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text2);">{{ desc }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

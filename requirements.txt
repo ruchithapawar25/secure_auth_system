@@ -1,0 +1,13 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Bcrypt==1.0.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Limiter==3.8.0
+Flask-Mail==0.10.0
+WTForms==3.1.2
+pyotp==2.9.0
+qrcode[pil]==7.4.2
+itsdangerous==2.2.0
+Pillow==10.4.0
+email-validator==2.2.0

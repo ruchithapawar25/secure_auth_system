@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Edit User — SecureAuth{% endblock %}
+{% block breadcrumb %}Admin / Edit User{% endblock %}
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h2><i class="fa fa-user-pen" style="margin-right:8px;"></i>EDIT USER #{{ user.id }}</h2>
+    </div>
+    <div class="card-body">
+      <!-- User Info Display -->
+      <div style="display:flex;align-items:center;gap:16px;padding:16px;background:var(--bg3);border-radius:var(--radius2);margin-bottom:24px;border:1px solid var(--border);">
+        <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff">
+          {{ user.username[0].upper() }}
+        </div>
+        <div>
+          <div style="font-size:16px;font-weight:600">{{ user.username }}</div>
+          <div style="font-size:13px;color:var(--text3)">{{ user.email }}</div>
+        </div>
+      </div>
+
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="form-group">
+          <label class="form-label">ROLE</label>
+          {{ form.role(class="select-control") }}
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            {{ form.is_active() }}
+            <label for="is_active">Account Active</label>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1"><i class="fa fa-save"></i> Save Changes</button>
+          <a href="{{ url_for('admin_users') }}" class="btn" style="background:rgba(255,255,255,0.05);color:var(--text2);border:1px solid var(--border)">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

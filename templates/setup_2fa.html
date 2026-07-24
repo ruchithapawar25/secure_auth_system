@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Setup 2FA — SecureAuth{% endblock %}
+{% block breadcrumb %}Setup 2FA{% endblock %}
+{% block content %}
+<div style="max-width:560px;margin:0 auto;">
+  <div class="card">
+    <div class="card-header"><h2><i class="fa fa-key" style="margin-right:8px;"></i>SETUP TWO-FACTOR AUTHENTICATION</h2></div>
+    <div class="card-body">
+      <div style="background:rgba(0,220,255,0.05);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:24px;">
+        <ol style="font-size:14px;color:var(--text2);line-height:2;padding-left:20px;">
+          <li>Install an authenticator app (Google Authenticator, Authy, etc.)</li>
+          <li>Scan the QR code below with your app</li>
+          <li>Enter the 6-digit code to verify & enable</li>
+        </ol>
+      </div>
+
+      <div class="totp-section">
+        <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR Code" class="totp-qr" width="200" height="200"/>
+        <div style="font-size:13px;color:var(--text3);margin-top:12px;">Can't scan? Enter this secret manually:</div>
+        <div class="secret-code">{{ secret }}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <form method="POST" action="{{ url_for('enable_2fa') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="form-group">
+          <label class="form-label">ENTER VERIFICATION CODE</label>
+          <div class="input-icon-wrap">
+            <i class="fa fa-key input-icon"></i>
+            <input type="text" name="totp_code" class="form-control" placeholder="000000" maxlength="6"
+                   autocomplete="off" inputmode="numeric" style="letter-spacing:4px;font-size:20px;text-align:center;"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <button type="submit" class="btn btn-primary" style="flex:1"><i class="fa fa-shield-halved"></i> Enable 2FA</button>
+          <a href="{{ url_for('profile') }}" class="btn" style="background:rgba(255,255,255,0.05);color:var(--text2);border:1px solid var(--border)">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

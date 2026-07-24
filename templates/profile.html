@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Profile — SecureAuth{% endblock %}
+{% block breadcrumb %}Profile & 2FA{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <!-- Profile Info -->
+  <div class="card animate-delay-1">
+    <div class="card-header"><h2><i class="fa fa-user-shield" style="margin-right:8px;"></i>PROFILE</h2></div>
+    <div class="card-body">
+      <div class="profile-avatar-lg">{{ current_user.username[0].upper() }}</div>
+      <div class="info-row"><span class="info-key">Username</span><span class="info-val">{{ current_user.username }}</span></div>
+      <div class="info-row"><span class="info-key">Email</span><span class="info-val">{{ current_user.email }}</span></div>
+      <div class="info-row"><span class="info-key">Role</span>
+        <span class="badge {% if current_user.role=='admin' %}badge-purple{% else %}badge-cyan{% endif %}">{{ current_user.role.upper() }}</span>
+      </div>
+      <div class="info-row"><span class="info-key">Account Status</span>
+        <span class="badge {% if current_user.is_active %}badge-green{% else %}badge-red{% endif %}">
+          {{ 'ACTIVE' if current_user.is_active else 'SUSPENDED' }}
+        </span>
+      </div>
+      <div class="info-row"><span class="info-key">Member Since</span><span class="info-val" style="font-family:var(--font-mono);font-size:12px">{{ current_user.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span></div>
+      <div class="info-row"><span class="info-key">Last Login</span><span class="info-val" style="font-family:var(--font-mono);font-size:12px">{{ current_user.last_login.strftime('%Y-%m-%d %H:%M UTC') if current_user.last_login else '—' }}</span></div>
+      <div class="info-row"><span class="info-key">2FA Status</span>
+        <span class="badge {% if current_user.totp_enabled %}badge-green{% else %}badge-orange{% endif %}">
+          {{ 'ENABLED' if current_user.totp_enabled else 'DISABLED' }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2FA Management -->
+  <div class="card animate-delay-2">
+    <div class="card-header"><h2><i class="fa fa-key" style="margin-right:8px;"></i>TWO-FACTOR AUTH</h2></div>
+    <div class="card-body">
+      {% if current_user.totp_enabled %}
+      <div style="text-align:center;padding:16px 0;">
+        <div style="font-size:48px;color:var(--green);margin-bottom:12px;animation:pulse-glow 2s infinite;">
+          <i class="fa fa-shield-halved"></i>
+        </div>
+        <div style="font-family:var(--font-head);font-size:16px;color:var(--green);margin-bottom:8px;">2FA IS ACTIVE</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:24px;">Your account is protected with time-based one-time passwords.</div>
+        <form method="POST" action="{{ url_for('disable_2fa') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button type="submit" class="btn btn-danger btn-full" onclick="return confirm('Disable 2FA? This reduces your account security.')">
+            <i class="fa fa-shield-xmark"></i> Disable 2FA
+          </button>
+        </form>
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:8px 0 16px;">
+        <div style="font-size:40px;color:var(--orange);margin-bottom:12px;"><i class="fa fa-triangle-exclamation"></i></div>
+        <div style="font-family:var(--font-head);font-size:14px;color:var(--orange);margin-bottom:8px;">2FA NOT ENABLED</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px;">Enable 2FA to add an extra layer of security to your account.</div>
+        <a href="{{ url_for('setup_2fa') }}" class="btn btn-primary btn-full">
+          <i class="fa fa-key"></i> Setup 2FA Now
+        </a>
+      </div>
+      {% endif %}
+
+      <div class="divider"></div>
+      <div class="section-title">SECURITY CHECKLIST</div>
+      <div class="info-row">
+        <span class="info-key"><i class="fa fa-lock" style="margin-right:6px;color:var(--green)"></i>Strong Password</span>
+        <span class="badge badge-green">✓</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key"><i class="fa fa-shield" style="margin-right:6px;color:{% if current_user.totp_enabled %}var(--green){% else %}var(--orange){% endif %}"></i>2FA Auth</span>
+        <span class="badge {% if current_user.totp_enabled %}badge-green{% else %}badge-orange{% endif %}">
+          {% if current_user.totp_enabled %}✓{% else %}!{% endif %}
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-key"><i class="fa fa-envelope" style="margin-right:6px;color:var(--green)"></i>Email Verified</span>
+        <span class="badge badge-green">✓</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Manage Users — SecureAuth{% endblock %}
+{% block breadcrumb %}Users{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header" style="justify-content:space-between">
+    <h2><i class="fa fa-users{% if current_user.role=='admin' %}-gear{% endif %}" style="margin-right:8px;"></i>
+      {% if current_user.role == 'admin' %}USER MANAGEMENT{% else %}USERS{% endif %}
+    </h2>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="badge badge-purple">{{ users|length }} TOTAL</span>
+      {% if current_user.role != 'admin' %}
+      <span class="badge" style="background:rgba(0,220,255,0.08);color:var(--cyan);border:1px solid var(--border2);font-size:10px;">
+        <i class="fa fa-eye" style="margin-right:4px;"></i>VIEW ONLY
+      </span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>USERNAME</th><th>EMAIL</th>
+            <th>ROLE</th><th>STATUS</th><th>2FA</th>
+            <th>LAST LOGIN</th>
+            {% if current_user.role == 'admin' %}<th>ACTIONS</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td style="font-family:var(--font-mono);color:var(--text3)">#{{ u.id }}</td>
+
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;">
+                  {{ u.username[0].upper() }}
+                </div>
+                <span>{{ u.username }}</span>
+                {% if u.id == current_user.id %}<span class="badge badge-cyan" style="font-size:9px;">YOU</span>{% endif %}
+              </div>
+            </td>
+
+            <td style="color:var(--text2);font-size:13px;">{{ u.email }}</td>
+
+            <!-- ROLE -->
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge {% if u.role=='admin' %}badge-purple{% else %}badge-cyan{% endif %}">
+                  {{ u.role.upper() }}
+                </span>
+                {% if current_user.role == 'admin' and u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin_toggle_role', uid=u.id) }}" style="margin:0;display:flex;align-items:center;gap:4px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <select name="new_role"
+                    style="padding:2px 6px;font-size:11px;background:rgba(5,13,26,0.9);color:var(--text);border:1px solid var(--border2);border-radius:6px;cursor:pointer;outline:none;">
+                    <option value="user"  {% if u.role=='user'  %}selected{% endif %}>User</option>
+                    <option value="admin" {% if u.role=='admin' %}selected{% endif %}>Admin</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm"
+                    style="padding:2px 8px;font-size:10px;line-height:1.6;background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.2);"
+                    title="Save role">
+                    <i class="fa fa-check" style="font-size:9px;"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+
+            <!-- STATUS -->
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge {% if u.is_active %}badge-green{% else %}badge-red{% endif %}">
+                  {{ 'ACTIVE' if u.is_active else 'DISABLED' }}
+                </span>
+                {% if current_user.role == 'admin' and u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin_toggle_status', uid=u.id) }}" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button type="submit" class="btn btn-sm"
+                    style="padding:2px 8px;font-size:10px;line-height:1.6;
+                           {% if u.is_active %}background:rgba(255,59,92,0.08);color:var(--red);border:1px solid rgba(255,59,92,0.3);{% else %}background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.2);{% endif %}"
+                    title="{{ 'Disable' if u.is_active else 'Enable' }} account">
+                    <i class="fa fa-{% if u.is_active %}ban{% else %}circle-check{% endif %}" style="font-size:9px;margin-right:3px;"></i>{{ 'Disable' if u.is_active else 'Enable' }}
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+
+            <td><span class="badge {% if u.totp_enabled %}badge-green{% else %}badge-orange{% endif %}">{{ 'ON' if u.totp_enabled else 'OFF' }}</span></td>
+
+            <td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">
+              {{ u.last_login.strftime('%m/%d %H:%M') if u.last_login else '—' }}
+            </td>
+
+            {% if current_user.role == 'admin' %}
+            <td>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <a href="{{ url_for('admin_edit_user', uid=u.id) }}"
+                   class="btn btn-sm"
+                   style="background:rgba(0,220,255,0.1);color:var(--cyan);border:1px solid var(--border2);"
+                   title="Edit user">
+                  <i class="fa fa-pen"></i>
+                </a>
+                {% if u.id != current_user.id %}
+                <form class="delete-form" method="POST" action="{{ url_for('admin_delete_user', uid=u.id) }}" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button type="submit" class="btn btn-sm btn-danger" title="Delete user">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if current_user.role == 'admin' %}
+    <div style="margin-top:16px;padding:12px 16px;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.2);border-radius:8px;font-size:12px;color:var(--text3);">
+      <i class="fa fa-circle-info" style="color:var(--orange);margin-right:8px;"></i>
+      <strong style="color:var(--orange);">Note:</strong> To promote a USER to ADMIN, use the role dropdown and click ✓. You cannot change your own role or disable your own account.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

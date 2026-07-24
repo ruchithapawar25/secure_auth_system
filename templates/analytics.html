@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Analytics — SecureAuth{% endblock %}
+{% block breadcrumb %}Login Analytics{% endblock %}
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+
+<!-- Stat row -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card animate-delay-1">
+    <div class="stat-icon green"><i class="fa fa-circle-check"></i></div>
+    <div><div class="stat-val" data-count="{{ total_success }}">0</div><div class="stat-label">Successful Logins (30d)</div></div>
+  </div>
+  <div class="stat-card animate-delay-2">
+    <div class="stat-icon red"><i class="fa fa-circle-xmark"></i></div>
+    <div><div class="stat-val" data-count="{{ total_failed }}">0</div><div class="stat-label">Failed Attempts (30d)</div></div>
+  </div>
+  <div class="stat-card animate-delay-3">
+    <div class="stat-icon orange"><i class="fa fa-ban"></i></div>
+    <div><div class="stat-val" data-count="{{ total_blocked }}">0</div><div class="stat-label">Blocked Logins (30d)</div></div>
+  </div>
+  <div class="stat-card animate-delay-4">
+    <div class="stat-icon purple"><i class="fa fa-percent"></i></div>
+    <div>
+      <div class="stat-val">
+        {% if total_success + total_failed > 0 %}
+          {{ ((total_success / (total_success + total_failed)) * 100)|int }}%
+        {% else %}—{% endif %}
+      </div>
+      <div class="stat-label">Success Rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="grid-2" style="margin-bottom:28px;">
+  <div class="card animate-delay-1">
+    <div class="card-header"><h2><i class="fa fa-globe" style="margin-right:8px;"></i>BROWSER BREAKDOWN</h2></div>
+    <div class="card-body" style="display:flex;align-items:center;justify-content:center;min-height:220px;">
+      <canvas id="browserChart" style="max-height:200px;"></canvas>
+    </div>
+  </div>
+  <div class="card animate-delay-2">
+    <div class="card-header"><h2><i class="fa fa-microchip" style="margin-right:8px;"></i>OPERATING SYSTEMS</h2></div>
+    <div class="card-body" style="display:flex;align-items:center;justify-content:center;min-height:220px;">
+      <canvas id="osChart" style="max-height:200px;"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:28px;">
+  <div class="card animate-delay-1">
+    <div class="card-header"><h2><i class="fa fa-desktop" style="margin-right:8px;"></i>DEVICE TYPES</h2></div>
+    <div class="card-body" style="display:flex;align-items:center;justify-content:center;min-height:220px;">
+      <canvas id="devChart" style="max-height:200px;"></canvas>
+    </div>
+  </div>
+  <div class="card animate-delay-2">
+    <div class="card-header"><h2><i class="fa fa-clock" style="margin-right:8px;"></i>LOGINS BY HOUR</h2></div>
+    <div class="card-body">
+      <canvas id="hourChart" style="max-height:200px;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Top IPs -->
+<div class="card animate-delay-3" style="margin-bottom:28px;">
+  <div class="card-header"><h2><i class="fa fa-network-wired" style="margin-right:8px;"></i>TOP IP ADDRESSES</h2></div>
+  <div class="card-body">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RANK</th><th>IP ADDRESS</th><th>REQUESTS</th><th>VOLUME BAR</th></tr></thead>
+        <tbody>
+          {% set max_cnt = top_ips[0][1] if top_ips else 1 %}
+          {% for ip, cnt in top_ips %}
+          <tr>
+            <td style="font-family:var(--font-mono);color:var(--text3)">#{{ loop.index }}</td>
+            <td><code style="font-family:var(--font-mono);background:rgba(0,220,255,0.06);padding:4px 10px;border-radius:4px;color:var(--cyan);">{{ ip }}</code></td>
+            <td style="font-family:var(--font-mono);color:var(--text)">{{ cnt }}</td>
+            <td style="min-width:200px;">
+              <div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;">
+                <div style="height:100%;width:{{ ((cnt/max_cnt)*100)|int }}%;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:4px;transition:width 1s ease;"></div>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--text3);padding:32px;">No data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const CYAN='rgba(0,220,255,0.8)',GREEN='rgba(0,255,136,0.8)',RED='rgba(255,59,92,0.8)',
+      PURPLE='rgba(168,85,247,0.8)',ORANGE='rgba(255,136,0,0.8)',YELLOW='rgba(255,215,0,0.8)';
+const PALETTE=[CYAN,GREEN,PURPLE,ORANGE,RED,YELLOW,'rgba(96,165,250,0.8)','rgba(244,114,182,0.8)'];
+
+const chartDefaults = {
+  plugins:{legend:{labels:{color:'#7aa3be',font:{family:"'Rajdhani',sans-serif",size:12}}}},
+  scales:{}
+};
+
+function makeDoughnut(id, data) {
+  const keys=Object.keys(data), vals=Object.values(data);
+  new Chart(document.getElementById(id), {
+    type:'doughnut',
+    data:{labels:keys, datasets:[{data:vals, backgroundColor:PALETTE, borderColor:'rgba(0,0,0,0.3)', borderWidth:2}]},
+    options:{...chartDefaults, cutout:'65%', animation:{animateRotate:true}}
+  });
+}
+
+const browsers  = {{ browsers|safe }};
+const os_stats  = {{ os_stats|safe }};
+const dev_stats = {{ dev_stats|safe }};
+const hourly    = {{ hourly|safe }};
+
+makeDoughnut('browserChart', browsers);
+makeDoughnut('osChart', os_stats);
+makeDoughnut('devChart', dev_stats);
+
+new Chart(document.getElementById('hourChart'), {
+  type:'bar',
+  data:{
+    labels: Array.from({length:24},(_,i)=>i+'h'),
+    datasets:[{
+      label:'Logins', data:hourly,
+      backgroundColor:'rgba(0,220,255,0.3)', borderColor:'rgba(0,220,255,0.8)',
+      borderWidth:1, borderRadius:4
+    }]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:'#4a7090',font:{size:10}}, grid:{color:'rgba(0,220,255,0.05)'}},
+      y:{ticks:{color:'#4a7090',font:{size:10}}, grid:{color:'rgba(0,220,255,0.05)'}}
+    },
+    animation:{duration:1200}
+  }
+});
+</script>
+{% endblock %}

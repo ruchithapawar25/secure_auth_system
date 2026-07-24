@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Verify 2FA — SecureAuth{% endblock %}
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <div class="auth-logo"><i class="fa-solid fa-key"></i></div>
+    <div class="auth-title">2FA VERIFICATION</div>
+    <div class="auth-subtitle">Enter the 6-digit code from your authenticator app</div>
+  </div>
+  <div class="auth-body">
+    <form method="POST" action="{{ url_for('verify_2fa') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        <label class="form-label">AUTHENTICATION CODE</label>
+        <div class="input-icon-wrap">
+          <i class="fa fa-key input-icon"></i>
+          {{ form.totp_code(class="form-control", placeholder="000000", maxlength="6",
+             autocomplete="off", inputmode="numeric",
+             style="letter-spacing:6px;font-size:24px;text-align:center;") }}
+        </div>
+        {% for e in form.totp_code.errors %}<div class="invalid-feedback"><i class="fa fa-circle-exclamation"></i>{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-full"><i class="fa fa-shield-halved"></i> VERIFY CODE</button>
+    </form>
+    <div class="auth-footer"><a href="{{ url_for('login') }}"><i class="fa fa-arrow-left"></i> Back to Login</a></div>
+  </div>
+</div>
+{% endblock %}
